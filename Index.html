@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="de" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MonsterTaste – Monster Energy Katalog & Ratings</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      background-color: #09090b;
+      color: #f4f4f5;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .card-glow {
+      transition: transform 0.15s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .card-glow:active {
+      transform: scale(0.98);
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-24">
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 bg-zinc-950/85 backdrop-blur-md border-b border-zinc-800/80 px-4 py-3">
+    <div class="max-w-4xl mx-auto flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2">
+        <div class="w-8 h-8 rounded-lg bg-zinc-100 text-zinc-950 flex items-center justify-center font-black text-sm tracking-tighter">
+          MT
+        </div>
+        <div>
+          <h1 class="font-bold text-base leading-none tracking-tight">MonsterTaste</h1>
+          <p class="text-[11px] text-zinc-400 mt-0.5">Katalog & Bewertungen</p>
+        </div>
+      </div>
+
+      <button id="authBtn" onclick="openAuthModal()"
+        class="text-xs font-semibold px-3.5 py-2 rounded-full bg-zinc-100 text-zinc-950 hover:bg-white transition">
+        Anmelden
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-4xl mx-auto px-4 pt-5 space-y-4">
+
+    <!-- Mode Switcher: Community vs. Meine -->
+    <div class="flex items-center justify-between gap-3 flex-wrap">
+      <div class="inline-flex p-1 rounded-xl bg-zinc-900 border border-zinc-800 w-full sm:w-auto">
+        <button id="tabCommunity" onclick="setMode('community')"
+          class="flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-semibold transition bg-zinc-100 text-zinc-950">
+          Community-Schnitt
+        </button>
+        <button id="tabMine" onclick="setMode('mine')"
+          class="flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-semibold transition text-zinc-400 hover:text-zinc-100">
+          Meine Sterne
+        </button>
+      </div>
+      <div id="statsLabel" class="text-xs text-zinc-400 font-medium"></div>
+    </div>
+
+    <!-- Search & Filters -->
+    <div class="space-y-3">
+      <input id="searchInput" type="text" placeholder="Sorte suchen (z. B. Ultra, Mango, Lewis)..."
+        oninput="renderCards()"
+        class="w-full px-4 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-500" />
+
+      <div class="flex gap-2 overflow-x-auto pb-1 no-scrollbar" id="categoryFilters"></div>
+    </div>
+
+    <!-- Cards Grid -->
+    <div id="cardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 pt-1"></div>
+
+  </main>
+
+  <!-- Rating Modal -->
+  <div id="ratingModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-0 sm:p-4">
+    <div class="bg-zinc-900 border border-zinc-800 w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl p-5 space-y-5 shadow-2xl">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span id="modalCategory" class="text-[11px] uppercase tracking-wider font-semibold text-zinc-400"></span>
+          <h2 id="modalTitle" class="text-lg font-bold text-zinc-100 mt-0.5"></h2>
+          <p id="modalSugar" class="text-xs text-zinc-400 mt-0.5"></p>
+        </div>
+        <button onclick="closeRatingModal()" class="w-8 h-8 rounded-full bg-zinc-800 text-zinc-300 flex items-center justify-center text-sm font-bold">✕</button>
+      </div>
+
+      <!-- Half-Star Selector -->
+      <div class="bg-zinc-950/70 border border-zinc-800/80 rounded-2xl p-4 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-medium text-zinc-400">Deine Bewertung (halbe Sterne möglich)</span>
+          <span id="selectedRatingText" class="text-sm font-bold text-amber-400">0.0 / 5.0</span>
+        </div>
+        <div id="starPicker" class="flex items-center justify-between gap-1 py-1"></div>
+        <div class="flex justify-between text-[11px] text-zinc-500">
+          <button onclick="setTempRating(0)" class="underline hover:text-zinc-300">Zurücksetzen</button>
+          <span>Links = halb · Rechts = ganz</span>
+        </div>
+      </div>
+
+      <!-- Review Note -->
+      <div class="space-y-1.5">
+        <label class="text-xs font-medium text-zinc-400">Kurze Notiz (optional)</label>
+        <textarea id="reviewNote" rows="2" placeholder="Wie schmeckt sie? z. B. eiskalt brutal gut..."
+          class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-zinc-500"></textarea>
+      </div>
+
+      <!-- Save Button -->
+      <button onclick="saveRating()"
+        class="w-full py-3 rounded-xl bg-zinc-100 text-zinc-950 font-bold text-sm hover:bg-white transition">
+        Bewertung speichern
+      </button>
+
+      <!-- Community Preview -->
+      <div id="modalReviews" class="border-t border-zinc-800 pt-3 space-y-2 max-h-36 overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- Auth Info Modal (Placeholder until Supabase is connected) -->
+  <div id="authModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="bg-zinc-900 border border-zinc-800 max-w-sm w-full rounded-2xl p-5 space-y-4 text-center">
+      <h3 class="text-base font-bold text-zinc-100">Anmelden (Vorschau-Modus)</h3>
+      <p class="text-xs text-zinc-400 leading-relaxed">
+        Im nächsten Schritt verbinden wir hier <b>Supabase + Google-Login</b>. Aktuell werden deine Bewertungen lokal auf deinem Gerät gespeichert, damit du schon alles testen kannst.
+      </p>
+      <button onclick="closeAuthModal()" class="w-full py-2.5 rounded-xl bg-zinc-100 text-zinc-950 font-semibold text-sm">
+        Verstanden
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const CATEGORIES = ['Alle', 'Ultra (Zero)', 'Juice / Punch', 'Original', 'Lewis / Special', 'Probiert', 'Noch offen'];
+
+    const MONSTERS = [
+      { id: 'ultra-white', name: 'Ultra Zero (Weiß)', category: 'Ultra (Zero)', sugar: 'Zuckerfrei · 160mg Koffein', color: '#e4e4e7', avg: 4.6, votes: 42, sampleNote: 'Klassiker, schmeckt eiskalt immer.' },
+      { id: 'pipeline-punch', name: 'Pipeline Punch', category: 'Juice / Punch', sugar: 'Mit Zucker · 160mg Koffein', color: '#f472b6', avg: 4.7, votes: 38, sampleNote: 'Passionsfrucht & Guave – extrem stabil.' },
+      { id: 'mango-loco', name: 'Mango Loco', category: 'Juice / Punch', sugar: 'Mit Zucker · 160mg Koffein', color: '#38bdf8', avg: 4.5, votes: 51, sampleNote: 'Sehr fruchtig, aber ziemlich süß.' },
+      { id: 'ultra-rosa', name: 'Ultra Rosa', category: 'Ultra (Zero)', sugar: 'Zuckerfrei · 160mg Koffein', color: '#fb7185', avg: 4.1, votes: 19, sampleNote: 'Leicht blumig-beerig, angenehm leicht.' },
+      { id: 'ultra-paradise', name: 'Ultra Paradise', category: 'Ultra (Zero)', sugar: 'Zuckerfrei · 160mg Koffein', color: '#4ade80', avg: 4.3, votes: 27, sampleNote: 'Kiwi-Limette, perfekt für den Sommer.' },
+      { id: 'original', name: 'Monster Original', category: 'Original', sugar: 'Mit Zucker · 160mg Koffein', color: '#84cc16', avg: 3.8, votes: 60, sampleNote: 'Das Original – entweder man liebt es oder nicht.' },
+      { id: 'zero-sugar', name: 'Monster Zero Sugar', category: 'Original', sugar: 'Zuckerfrei · 160mg Koffein', color: '#22c55e', avg: 4.0, votes: 22, sampleNote: 'Fast wie das Original, nur ohne Zucker.' },
+      { id: 'lewis-hamilton', name: 'Lewis Hamilton Zero', category: 'Lewis / Special', sugar: 'Zuckerfrei · 160mg Koffein', color: '#818cf8', avg: 4.4, votes: 31, sampleNote: 'Pfirsich-Nektarine, richtig smooth.' },
+      { id: 'pacific-punch', name: 'Pacific Punch', category: 'Juice / Punch', sugar: 'Mit Zucker · 160mg Koffein', color: '#ef4444', avg: 4.2, votes: 24, sampleNote: 'Erinnert an klassischen Fruit Punch.' },
+      { id: 'ultra-strawberry', name: 'Ultra Strawberry Dreams', category: 'Ultra (Zero)', sugar: 'Zuckerfrei · 160mg Koffein', color: '#f9a8d4', avg: 3.9, votes: 15, sampleNote: 'Mild nach Erdbeere, nicht zu künstlich.' },
+      { id: 'monarch', name: 'Monarch', category: 'Juice / Punch', sugar: 'Mit Zucker · 160mg Koffein', color: '#fb923c', avg: 4.3, votes: 20, sampleNote: 'Pfirsich & Nektarine, top Dosendesign.' },
+      { id: 'ultra-fiesta', name: 'Ultra Fiesta Mango', category: 'Ultra (Zero)', sugar: 'Zuckerfrei · 160mg Koffein', color: '#2dd4bf', avg: 4.2, votes: 18, sampleNote: 'Mango Loco in zuckerfrei!' }
+    ];
+
+    let currentMode = 'community';
+    let currentCategory = 'Alle';
+    let activeMonsterId = null;
+    let tempRating = 0;
+
+    function getMyRatings() {
+      try {
+        return JSON.parse(localStorage.getItem('monstertaste_ratings') || '{}');
+      } catch {
+        return {};
+      }
+    }
+
+    function saveMyRatings(data) {
+      localStorage.setItem('monstertaste_ratings', JSON.stringify(data));
+    }
+
+    function setMode(mode) {
+      currentMode = mode;
+      const commBtn = document.getElementById('tabCommunity');
+      const mineBtn = document.getElementById('tabMine');
+      if (mode === 'community') {
+        commBtn.className = 'flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-semibold transition bg-zinc-100 text-zinc-950';
+        mineBtn.className = 'flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-semibold transition text-zinc-400 hover:text-zinc-100';
+      } else {
+        mineBtn.className = 'flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-semibold transition bg-zinc-100 text-zinc-950';
+        commBtn.className = 'flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-semibold transition text-zinc-400 hover:text-zinc-100';
+      }
+      renderCards();
+    }
+
+    function renderFilters() {
+      const container = document.getElementById('categoryFilters');
+      container.innerHTML = CATEGORIES.map(cat => {
+        const active = cat === currentCategory;
+        return `<button onclick="setCategory('${cat}')" class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-medium border transition ${
+          active
+            ? 'bg-zinc-100 text-zinc-950 border-zinc-100'
+            : 'bg-zinc-900 text-zinc-400 border-zinc-800 hover:border-zinc-600'
+        }">${cat}</button>`;
+      }).join('');
+    }
+
+    function setCategory(cat) {
+      currentCategory = cat;
+      renderFilters();
+      renderCards();
+    }
+
+    function renderStarsSVG(rating, size = 14) {
+      let html = '<div class="flex items-center gap-0.5">';
+      for (let i = 1; i <= 5; i++) {
+        const fill = rating >= i ? 100 : (rating >= i - 0.5 ? 50 : 0);
+        const gradId = `g-${Math.random().toString(36).slice(2, 8)}`;
+        html += `
+          <svg width="${size}" height="${size}" viewBox="0 0 24 24" class="shrink-0">
+            <defs>
+              <linearGradient id="${gradId}">
+                <stop offset="${fill}%" stop-color="#fbbf24" />
+                <stop offset="${fill}%" stop-color="#3f3f46" />
+              </linearGradient>
+            </defs>
+            <path fill="url(#${gradId})" d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+          </svg>`;
+      }
+      html += '</div>';
+      return html;
+    }
+
+    function renderCards() {
+      const grid = document.getElementById('cardsGrid');
+      const query = document.getElementById('searchInput').value.toLowerCase().trim();
+      const myRatings = getMyRatings();
+      const triedCount = Object.keys(myRatings).length;
+
+      document.getElementById('statsLabel').textContent = `${triedCount} / ${MONSTERS.length} Sorten probiert`;
+
+      const filtered = MONSTERS.filter(m => {
+        const matchesSearch = m.name.toLowerCase().includes(query) || m.category.toLowerCase().includes(query);
+        if (!matchesSearch) return false;
+        const hasMine = !!myRatings[m.id];
+        if (currentCategory === 'Alle') return true;
+        if (currentCategory === 'Probiert') return hasMine;
+        if (currentCategory === 'Noch offen') return !hasMine;
+        return m.category === currentCategory;
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="col-span-full text-center py-12 text-zinc-500 text-sm">Keine Sorte gefunden.</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(m => {
+        const mine = myRatings[m.id];
+        const showRating = currentMode === 'mine' ? (mine ? mine.rating : 0) : m.avg;
+        const subText = currentMode === 'mine'
+          ? (mine ? 'Deine Bewertung' : 'Noch nicht bewertet')
+          : `${m.votes} Bewertungen`;
+
+        return `
+          <button onclick="openRatingModal('${m.id}')"
+            class="card-glow text-left w-full rounded-2xl bg-zinc-900/90 border border-zinc-800/90 p-4 relative overflow-hidden"
+            style="box-shadow: inset 0 2px 0 0 ${m.color}99, 0 4px 20px -10px ${m.color}40;">
+            
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <!-- Minimal Can Placeholder with Dose Color -->
+                <div class="w-11 h-16 rounded-lg shrink-0 flex items-center justify-center border border-white/10 shadow-inner"
+                  style="background: linear-gradient(145deg, ${m.color}33 0%, #18181b 70%);">
+                  <span class="font-black text-lg tracking-tighter" style="color: ${m.color};">M</span>
+                </div>
+                <div class="min-w-0">
+                  <span class="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">${m.category}</span>
+                  <h3 class="font-bold text-sm text-zinc-100 truncate">${m.name}</h3>
+                  <p class="text-[11px] text-zinc-500 mt-0.5">${m.sugar}</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-zinc-800/80 flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                ${showRating > 0 ? renderStarsSVG(showRating, 15) : '<span class="text-xs text-zinc-500">—</span>'}
+                <span class="text-xs font-bold ${showRating > 0 ? 'text-zinc-100' : 'text-zinc-500'}">
+                  ${showRating > 0 ? showRating.toFixed(1) : ''}
+                </span>
+              </div>
+              <span class="text-[11px] text-zinc-500">${subText}</span>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function openRatingModal(id) {
+      const monster = MONSTERS.find(m => m.id === id);
+      if (!monster) return;
+      activeMonsterId = id;
+      const mine = getMyRatings()[id];
+      tempRating = mine ? mine.rating : 0;
+
+      document.getElementById('modalCategory').textContent = monster.category;
+      document.getElementById('modalTitle').textContent = monster.name;
+      document.getElementById('modalSugar').textContent = monster.sugar;
+      document.getElementById('reviewNote').value = mine ? (mine.note || '') : '';
+      
+      document.getElementById('modalReviews').innerHTML = `
+        <p class="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">Community-Stimme</p>
+        <div class="bg-zinc-950/60 border border-zinc-800/70 rounded-xl p-2.5 text-xs text-zinc-300">
+          <div class="flex items-center justify-between mb-1">
+            <span class="font-semibold text-zinc-200">Ø ${monster.avg.toFixed(1)} (${monster.votes} Votes)</span>
+          </div>
+          <p class="text-zinc-400 italic">„${monster.sampleNote}“</p>
+        </div>
+      `;
+
+      renderStarPicker();
+      const modal = document.getElementById('ratingModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeRatingModal() {
+      const modal = document.getElementById('ratingModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function setTempRating(val) {
+      tempRating = val;
+      renderStarPicker();
+    }
+
+    function renderStarPicker() {
+      document.getElementById('selectedRatingText').textContent = `${tempRating.toFixed(1)} / 5.0`;
+      const container = document.getElementById('starPicker');
+      let html = '';
+      for (let i = 1; i <= 5; i++) {
+        const halfVal = i - 0.5;
+        const fill = tempRating >= i ? 100 : (tempRating >= halfVal ? 50 : 0);
+        const gradId = `pick-${i}`;
+        html += `
+          <div class="relative w-12 h-12 flex items-center justify-center">
+            <svg width="40" height="40" viewBox="0 0 24 24">
+              <defs>
+                <linearGradient id="${gradId}">
+                  <stop offset="${fill}%" stop-color="#fbbf24" />
+                  <stop offset="${fill}%" stop-color="#27272a" />
+                </linearGradient>
+              </defs>
+              <path fill="url(#${gradId})" stroke="#52525b" stroke-width="0.6" d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+            </svg>
+            <button type="button" onclick="setTempRating(${halfVal})" class="absolute left-0 top-0 w-1/2 h-full" aria-label="${halfVal} Sterne"></button>
+            <button type="button" onclick="setTempRating(${i})" class="absolute right-0 top-0 w-1/2 h-full" aria-label="${i} Sterne"></button>
+          </div>
+        `;
+      }
+      container.innerHTML = html;
+    }
+
+    function saveRating() {
+      if (!activeMonsterId) return;
+      const myRatings = getMyRatings();
+      const note = document.getElementById('reviewNote').value.trim();
+      if (tempRating === 0) {
+        delete myRatings[activeMonsterId];
+      } else {
+        myRatings[activeMonsterId] = { rating: tempRating, note, date: new Date().toISOString() };
+      }
+      saveMyRatings(myRatings);
+      closeRatingModal();
+      renderCards();
+    }
+
+    function openAuthModal() {
+      const m = document.getElementById('authModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeAuthModal() {
+      const m = document.getElementById('authModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    renderFilters();
+    renderCards();
+  </script>
+</body>
+</html>
