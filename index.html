@@ -125,7 +125,7 @@
       </div>
       <div id="authLoggedOutView" class="space-y-3 text-left">
         <p class="text-xs text-zinc-400 leading-relaxed">
-          Gib deine E-Mail ein. Du bekommst einen Login-Link – danach werden deine Bewertungen dauerhaft in Supabase gespeichert.
+          Gib deine E-Mail ein. Du bekommst einen Login-Link – danach werden deine Bewertungen dauerhaft in Supabase gespeichert. Tipp: Falls sich der Link im falschen Browser öffnet, kopiere ihn in deinen Hauptbrowser.
         </p>
         <input id="authEmailInput" type="email" placeholder="deine@email.de"
           class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-500" />
@@ -498,47 +498,49 @@
 
     window.saveRating = async function() {
       if (!activeMonsterId) return;
-      const note = document.getElementById('reviewNote').value.trim();
 
-      if (currentUser) {
-        const btn = document.getElementById('saveRatingBtn');
-        btn.disabled = true;
-        btn.textContent = 'Speichert...';
-
-        if (tempRating === 0) {
-          await supabase
-            .from('ratings')
-            .delete()
-            .eq('user_id', currentUser.id)
-            .eq('flavor_slug', activeMonsterId);
-          delete cloudRatings[activeMonsterId];
-        } else {
-          const { error } = await supabase
-            .from('ratings')
-            .upsert(
-              { user_id: currentUser.id, flavor_slug: activeMonsterId, stars: tempRating, note },
-              { onConflict: 'flavor_slug,user_id' }
-            );
-          if (error) {
-            alert('Fehler beim Speichern: ' + error.message);
-            btn.disabled = false;
-            btn.textContent = 'Bewertung speichern';
-            return;
-          }
-          cloudRatings[activeMonsterId] = { rating: tempRating, note };
+      if (!currentUser) {
+        closeRatingModal();
+        openAuthModal();
+        const status = document.getElementById('authStatusMsg');
+        if (status) {
+          status.className = 'text-xs text-center text-amber-400';
+          status.textContent = 'Bitte zuerst anmelden, damit deine Bewertung gespeichert wird.';
         }
-        btn.disabled = false;
-        btn.textContent = 'Bewertung speichern';
-        await loadCommunityStats();
-      } else {
-        const myRatings = getMyRatings();
-        if (tempRating === 0) {
-          delete myRatings[activeMonsterId];
-        } else {
-          myRatings[activeMonsterId] = { rating: tempRating, note, date: new Date().toISOString() };
-        }
-        saveLocalRatings(myRatings);
+        return;
       }
+
+      const note = document.getElementById('reviewNote').value.trim();
+      const btn = document.getElementById('saveRatingBtn');
+      btn.disabled = true;
+      btn.textContent = 'Speichert...';
+
+      if (tempRating === 0) {
+        await supabase
+          .from('ratings')
+          .delete()
+          .eq('user_id', currentUser.id)
+          .eq('flavor_slug', activeMonsterId);
+        delete cloudRatings[activeMonsterId];
+      } else {
+        const { error } = await supabase
+          .from('ratings')
+          .upsert(
+            { user_id: currentUser.id, flavor_slug: activeMonsterId, stars: tempRating, note },
+            { onConflict: 'flavor_slug,user_id' }
+          );
+        if (error) {
+          alert('Fehler beim Speichern: ' + error.message);
+          btn.disabled = false;
+          btn.textContent = 'Bewertung speichern';
+          return;
+        }
+        cloudRatings[activeMonsterId] = { rating: tempRating, note };
+      }
+
+      btn.disabled = false;
+      btn.textContent = 'Bewertung speichern';
+      await loadCommunityStats();
 
       closeRatingModal();
       renderCards();
