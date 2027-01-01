@@ -100,7 +100,7 @@
 
       <!-- Review Note -->
       <div class="space-y-1.5">
-        <label class="text-xs font-medium text-zinc-400">Kurze Notiz (optional)</label>
+        <label class="text-xs font-medium text-zinc-400">Deine Notiz (nur für dich)</label>
         <textarea id="reviewNote" rows="2" placeholder="Wie schmeckt sie? z. B. eiskalt brutal gut..."
           class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-zinc-500"></textarea>
       </div>
@@ -111,7 +111,7 @@
         Bewertung speichern
       </button>
 
-      <!-- Community Preview -->
+      <!-- Community Summary -->
       <div id="modalReviews" class="border-t border-zinc-800 pt-3 space-y-2 max-h-36 overflow-y-auto"></div>
     </div>
   </div>
@@ -157,18 +157,18 @@
     const CATEGORIES = ['Alle', 'Ultra (Zero)', 'Juice / Punch', 'Original', 'Lewis / Special', 'Probiert', 'Noch offen'];
 
     const MONSTERS = [
-      { id: 'ultra-white', name: 'Ultra Zero (Weiß)', category: 'Ultra (Zero)', sugar: 'Zuckerfrei · 160mg Koffein', color: '#e4e4e7', avg: 4.6, votes: 42, sampleNote: 'Klassiker, schmeckt eiskalt immer.' },
-      { id: 'pipeline-punch', name: 'Pipeline Punch', category: 'Juice / Punch', sugar: 'Mit Zucker · 160mg Koffein', color: '#f472b6', avg: 4.7, votes: 38, sampleNote: 'Passionsfrucht & Guave – extrem stabil.' },
-      { id: 'mango-loco', name: 'Mango Loco', category: 'Juice / Punch', sugar: 'Mit Zucker · 160mg Koffein', color: '#38bdf8', avg: 4.5, votes: 51, sampleNote: 'Sehr fruchtig, aber ziemlich süß.' },
-      { id: 'ultra-rosa', name: 'Ultra Rosa', category: 'Ultra (Zero)', sugar: 'Zuckerfrei · 160mg Koffein', color: '#fb7185', avg: 4.1, votes: 19, sampleNote: 'Leicht blumig-beerig, angenehm leicht.' },
-      { id: 'ultra-paradise', name: 'Ultra Paradise', category: 'Ultra (Zero)', sugar: 'Zuckerfrei · 160mg Koffein', color: '#4ade80', avg: 4.3, votes: 27, sampleNote: 'Kiwi-Limette, perfekt für den Sommer.' },
-      { id: 'original', name: 'Monster Original', category: 'Original', sugar: 'Mit Zucker · 160mg Koffein', color: '#84cc16', avg: 3.8, votes: 60, sampleNote: 'Das Original – entweder man liebt es oder nicht.' },
-      { id: 'zero-sugar', name: 'Monster Zero Sugar', category: 'Original', sugar: 'Zuckerfrei · 160mg Koffein', color: '#22c55e', avg: 4.0, votes: 22, sampleNote: 'Fast wie das Original, nur ohne Zucker.' },
-      { id: 'lewis-hamilton', name: 'Lewis Hamilton Zero', category: 'Lewis / Special', sugar: 'Zuckerfrei · 160mg Koffein', color: '#818cf8', avg: 4.4, votes: 31, sampleNote: 'Pfirsich-Nektarine, richtig smooth.' },
-      { id: 'pacific-punch', name: 'Pacific Punch', category: 'Juice / Punch', sugar: 'Mit Zucker · 160mg Koffein', color: '#ef4444', avg: 4.2, votes: 24, sampleNote: 'Erinnert an klassischen Fruit Punch.' },
-      { id: 'ultra-strawberry', name: 'Ultra Strawberry Dreams', category: 'Ultra (Zero)', sugar: 'Zuckerfrei · 160mg Koffein', color: '#f9a8d4', avg: 3.9, votes: 15, sampleNote: 'Mild nach Erdbeere, nicht zu künstlich.' },
-      { id: 'monarch', name: 'Monarch', category: 'Juice / Punch', sugar: 'Mit Zucker · 160mg Koffein', color: '#fb923c', avg: 4.3, votes: 20, sampleNote: 'Pfirsich & Nektarine, top Dosendesign.' },
-      { id: 'ultra-fiesta', name: 'Ultra Fiesta Mango', category: 'Ultra (Zero)', sugar: 'Zuckerfrei · 160mg Koffein', color: '#2dd4bf', avg: 4.2, votes: 18, sampleNote: 'Mango Loco in zuckerfrei!' }
+      { id: 'ultra-white', name: 'Ultra Zero (Weiß)', category: 'Ultra (Zero)', sugar: 'Zuckerfrei · 160mg Koffein', color: '#e4e4e7' },
+      { id: 'pipeline-punch', name: 'Pipeline Punch', category: 'Juice / Punch', sugar: 'Mit Zucker · 160mg Koffein', color: '#f472b6' },
+      { id: 'mango-loco', name: 'Mango Loco', category: 'Juice / Punch', sugar: 'Mit Zucker · 160mg Koffein', color: '#38bdf8' },
+      { id: 'ultra-rosa', name: 'Ultra Rosa', category: 'Ultra (Zero)', sugar: 'Zuckerfrei · 160mg Koffein', color: '#fb7185' },
+      { id: 'ultra-paradise', name: 'Ultra Paradise', category: 'Ultra (Zero)', sugar: 'Zuckerfrei · 160mg Koffein', color: '#4ade80' },
+      { id: 'original', name: 'Monster Original', category: 'Original', sugar: 'Mit Zucker · 160mg Koffein', color: '#84cc16' },
+      { id: 'zero-sugar', name: 'Monster Zero Sugar', category: 'Original', sugar: 'Zuckerfrei · 160mg Koffein', color: '#22c55e' },
+      { id: 'lewis-hamilton', name: 'Lewis Hamilton Zero', category: 'Lewis / Special', sugar: 'Zuckerfrei · 160mg Koffein', color: '#818cf8' },
+      { id: 'pacific-punch', name: 'Pacific Punch', category: 'Juice / Punch', sugar: 'Mit Zucker · 160mg Koffein', color: '#ef4444' },
+      { id: 'ultra-strawberry', name: 'Ultra Strawberry Dreams', category: 'Ultra (Zero)', sugar: 'Zuckerfrei · 160mg Koffein', color: '#f9a8d4' },
+      { id: 'monarch', name: 'Monarch', category: 'Juice / Punch', sugar: 'Mit Zucker · 160mg Koffein', color: '#fb923c' },
+      { id: 'ultra-fiesta', name: 'Ultra Fiesta Mango', category: 'Ultra (Zero)', sugar: 'Zuckerfrei · 160mg Koffein', color: '#2dd4bf' }
     ];
 
     let currentMode = 'community';
@@ -177,9 +177,10 @@
     let tempRating = 0;
     let currentUser = null;
     let cloudRatings = {};
+    let communityStats = {}; // { [slug]: { avg, count } }
 
     function getMyRatings() {
-      if (currentUser && Object.keys(cloudRatings).length >= 0) {
+      if (currentUser) {
         return cloudRatings;
       }
       try {
@@ -193,10 +194,43 @@
       localStorage.setItem('monstertaste_ratings', JSON.stringify(data));
     }
 
+    function getCommunityStats(slug) {
+      return communityStats[slug] || { avg: null, count: 0 };
+    }
+
+    async function loadCommunityStats() {
+      const { data, error } = await supabase
+        .from('ratings')
+        .select('flavor_slug, stars');
+
+      if (error || !data) {
+        communityStats = {};
+        return;
+      }
+
+      const totals = {};
+      for (const row of data) {
+        const slug = row.flavor_slug;
+        const stars = Number(row.stars);
+        if (!slug || Number.isNaN(stars)) continue;
+        if (!totals[slug]) totals[slug] = { sum: 0, count: 0 };
+        totals[slug].sum += stars;
+        totals[slug].count += 1;
+      }
+
+      const nextStats = {};
+      for (const [slug, { sum, count }] of Object.entries(totals)) {
+        nextStats[slug] = { avg: sum / count, count };
+      }
+      communityStats = nextStats;
+    }
+
     async function syncUserAndRatings() {
       const { data: { user } } = await supabase.auth.getUser();
       currentUser = user;
       updateAuthUI();
+
+      await loadCommunityStats();
 
       if (user) {
         const { data, error } = await supabase
@@ -273,7 +307,7 @@
       cloudRatings = {};
       updateAuthUI();
       closeAuthModal();
-      renderCards();
+      await syncUserAndRatings();
     };
 
     window.setMode = function(mode) {
@@ -353,10 +387,13 @@
 
       grid.innerHTML = filtered.map(m => {
         const mine = myRatings[m.id];
-        const showRating = currentMode === 'mine' ? (mine ? mine.rating : 0) : m.avg;
+        const stats = getCommunityStats(m.id);
+        const showRating = currentMode === 'mine'
+          ? (mine ? mine.rating : null)
+          : stats.avg;
         const subText = currentMode === 'mine'
           ? (mine ? 'Deine Bewertung' : 'Noch nicht bewertet')
-          : `${m.votes} Bewertungen`;
+          : `${stats.count} ${stats.count === 1 ? 'Bewertung' : 'Bewertungen'}`;
 
         return `
           <button onclick="openRatingModal('${m.id}')"
@@ -379,9 +416,9 @@
 
             <div class="mt-4 pt-3 border-t border-zinc-800/80 flex items-center justify-between">
               <div class="flex items-center gap-2">
-                ${showRating > 0 ? renderStarsSVG(showRating, 15) : '<span class="text-xs text-zinc-500">—</span>'}
-                <span class="text-xs font-bold ${showRating > 0 ? 'text-zinc-100' : 'text-zinc-500'}">
-                  ${showRating > 0 ? showRating.toFixed(1) : ''}
+                ${showRating !== null ? renderStarsSVG(showRating, 15) : '<span class="text-xs text-zinc-500">—</span>'}
+                <span class="text-xs font-bold ${showRating !== null ? 'text-zinc-100' : 'text-zinc-500'}">
+                  ${showRating !== null ? showRating.toFixed(1) : ''}
                 </span>
               </div>
               <span class="text-[11px] text-zinc-500">${subText}</span>
@@ -396,20 +433,22 @@
       if (!monster) return;
       activeMonsterId = id;
       const mine = getMyRatings()[id];
+      const stats = getCommunityStats(id);
       tempRating = mine ? mine.rating : 0;
 
       document.getElementById('modalCategory').textContent = monster.category;
       document.getElementById('modalTitle').textContent = monster.name;
       document.getElementById('modalSugar').textContent = monster.sugar;
       document.getElementById('reviewNote').value = mine ? (mine.note || '') : '';
-      
+
+      const avgLabel = stats.avg !== null ? `Ø ${stats.avg.toFixed(1)}` : 'Noch kein Schnitt';
+      const countLabel = `${stats.count} ${stats.count === 1 ? 'Vote' : 'Votes'}`;
+
       document.getElementById('modalReviews').innerHTML = `
-        <p class="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">Community-Stimme</p>
-        <div class="bg-zinc-950/60 border border-zinc-800/70 rounded-xl p-2.5 text-xs text-zinc-300">
-          <div class="flex items-center justify-between mb-1">
-            <span class="font-semibold text-zinc-200">Ø ${monster.avg.toFixed(1)} (${monster.votes} Votes)</span>
-          </div>
-          <p class="text-zinc-400 italic">„${monster.sampleNote}“</p>
+        <p class="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">Community-Stand</p>
+        <div class="bg-zinc-950/60 border border-zinc-800/70 rounded-xl p-2.5 text-xs text-zinc-300 flex items-center justify-between">
+          <span class="font-semibold text-zinc-200">${avgLabel}</span>
+          <span class="text-zinc-400">${countLabel}</span>
         </div>
       `;
 
@@ -490,6 +529,7 @@
         }
         btn.disabled = false;
         btn.textContent = 'Bewertung speichern';
+        await loadCommunityStats();
       } else {
         const myRatings = getMyRatings();
         if (tempRating === 0) {
