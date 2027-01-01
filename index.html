@@ -106,7 +106,7 @@
       </div>
 
       <!-- Save Button -->
-      <button onclick="saveRating()"
+      <button id="saveRatingBtn" onclick="saveRating()"
         class="w-full py-3 rounded-xl bg-zinc-100 text-zinc-950 font-bold text-sm hover:bg-white transition">
         Bewertung speichern
       </button>
@@ -116,20 +116,44 @@
     </div>
   </div>
 
-  <!-- Auth Info Modal (Placeholder until Supabase is connected) -->
+  <!-- Auth Modal (Supabase Magic Link) -->
   <div id="authModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
     <div class="bg-zinc-900 border border-zinc-800 max-w-sm w-full rounded-2xl p-5 space-y-4 text-center">
-      <h3 class="text-base font-bold text-zinc-100">Anmelden (Vorschau-Modus)</h3>
-      <p class="text-xs text-zinc-400 leading-relaxed">
-        Im nächsten Schritt verbinden wir hier <b>Supabase + Google-Login</b>. Aktuell werden deine Bewertungen lokal auf deinem Gerät gespeichert, damit du schon alles testen kannst.
-      </p>
-      <button onclick="closeAuthModal()" class="w-full py-2.5 rounded-xl bg-zinc-100 text-zinc-950 font-semibold text-sm">
-        Verstanden
-      </button>
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-zinc-100">Anmelden</h3>
+        <button onclick="closeAuthModal()" class="w-7 h-7 rounded-full bg-zinc-800 text-zinc-300 text-xs font-bold">✕</button>
+      </div>
+      <div id="authLoggedOutView" class="space-y-3 text-left">
+        <p class="text-xs text-zinc-400 leading-relaxed">
+          Gib deine E-Mail ein. Du bekommst einen Login-Link – danach werden deine Bewertungen dauerhaft in Supabase gespeichert.
+        </p>
+        <input id="authEmailInput" type="email" placeholder="deine@email.de"
+          class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-500" />
+        <button id="sendLinkBtn" onclick="handleLogin()"
+          class="w-full py-2.5 rounded-xl bg-zinc-100 text-zinc-950 font-semibold text-sm hover:bg-white transition">
+          Login-Link senden
+        </button>
+        <p id="authStatusMsg" class="text-xs text-center min-h-[1rem]"></p>
+      </div>
+      <div id="authLoggedInView" class="hidden space-y-3">
+        <p class="text-xs text-zinc-400">Eingeloggt als:</p>
+        <p id="authUserEmail" class="text-sm font-semibold text-zinc-100 break-all"></p>
+        <button onclick="handleLogout()"
+          class="w-full py-2.5 rounded-xl bg-zinc-800 text-zinc-200 font-semibold text-sm hover:bg-zinc-700 transition">
+          Ausloggen
+        </button>
+      </div>
     </div>
   </div>
 
-  <script>
+  <script type="module">
+    import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+    const SUPABASE_URL = "https://pumvndafliayawkgjjxf.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable__vg6-1Y4FCZ29xo50E6Tqw_tBfnV24V";
+
+    const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
     const CATEGORIES = ['Alle', 'Ultra (Zero)', 'Juice / Punch', 'Original', 'Lewis / Special', 'Probiert', 'Noch offen'];
 
     const MONSTERS = [
@@ -151,8 +175,13 @@
     let currentCategory = 'Alle';
     let activeMonsterId = null;
     let tempRating = 0;
+    let currentUser = null;
+    let cloudRatings = {};
 
     function getMyRatings() {
+      if (currentUser && Object.keys(cloudRatings).length >= 0) {
+        return cloudRatings;
+      }
       try {
         return JSON.parse(localStorage.getItem('monstertaste_ratings') || '{}');
       } catch {
@@ -160,11 +189,94 @@
       }
     }
 
-    function saveMyRatings(data) {
+    function saveLocalRatings(data) {
       localStorage.setItem('monstertaste_ratings', JSON.stringify(data));
     }
 
-    function setMode(mode) {
+    async function syncUserAndRatings() {
+      const { data: { user } } = await supabase.auth.getUser();
+      currentUser = user;
+      updateAuthUI();
+
+      if (user) {
+        const { data, error } = await supabase
+          .from('ratings')
+          .select('flavor_slug, stars, note')
+          .eq('user_id', user.id);
+
+        if (!error && data) {
+          cloudRatings = {};
+          for (const row of data) {
+            cloudRatings[row.flavor_slug] = {
+              rating: Number(row.stars),
+              note: row.note || ''
+            };
+          }
+        }
+      } else {
+        cloudRatings = {};
+      }
+      renderCards();
+    }
+
+    function updateAuthUI() {
+      const btn = document.getElementById('authBtn');
+      const outView = document.getElementById('authLoggedOutView');
+      const inView = document.getElementById('authLoggedInView');
+      const emailEl = document.getElementById('authUserEmail');
+
+      if (currentUser) {
+        btn.textContent = 'Account';
+        outView.classList.add('hidden');
+        inView.classList.remove('hidden');
+        emailEl.textContent = currentUser.email || 'Eingeloggt';
+      } else {
+        btn.textContent = 'Anmelden';
+        outView.classList.remove('hidden');
+        inView.classList.add('hidden');
+      }
+    }
+
+    window.handleLogin = async function() {
+      const email = document.getElementById('authEmailInput').value.trim();
+      const status = document.getElementById('authStatusMsg');
+      const btn = document.getElementById('sendLinkBtn');
+      if (!email) {
+        status.className = 'text-xs text-center text-red-400';
+        status.textContent = 'Bitte gib eine E-Mail-Adresse ein.';
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = 'Wird gesendet...';
+      status.textContent = '';
+
+      const { error } = await supabase.auth.signInWithOtp({
+        email,
+        options: { emailRedirectTo: window.location.origin }
+      });
+
+      btn.disabled = false;
+      btn.textContent = 'Login-Link senden';
+
+      if (error) {
+        status.className = 'text-xs text-center text-red-400';
+        status.textContent = error.message;
+      } else {
+        status.className = 'text-xs text-center text-emerald-400';
+        status.textContent = 'Check dein Postfach! Der Login-Link wurde gesendet.';
+      }
+    };
+
+    window.handleLogout = async function() {
+      await supabase.auth.signOut();
+      currentUser = null;
+      cloudRatings = {};
+      updateAuthUI();
+      closeAuthModal();
+      renderCards();
+    };
+
+    window.setMode = function(mode) {
       currentMode = mode;
       const commBtn = document.getElementById('tabCommunity');
       const mineBtn = document.getElementById('tabMine');
@@ -176,7 +288,7 @@
         commBtn.className = 'flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-semibold transition text-zinc-400 hover:text-zinc-100';
       }
       renderCards();
-    }
+    };
 
     function renderFilters() {
       const container = document.getElementById('categoryFilters');
@@ -190,11 +302,11 @@
       }).join('');
     }
 
-    function setCategory(cat) {
+    window.setCategory = function(cat) {
       currentCategory = cat;
       renderFilters();
       renderCards();
-    }
+    };
 
     function renderStarsSVG(rating, size = 14) {
       let html = '<div class="flex items-center gap-0.5">';
@@ -216,7 +328,7 @@
       return html;
     }
 
-    function renderCards() {
+    window.renderCards = function() {
       const grid = document.getElementById('cardsGrid');
       const query = document.getElementById('searchInput').value.toLowerCase().trim();
       const myRatings = getMyRatings();
@@ -253,7 +365,6 @@
             
             <div class="flex items-start justify-between gap-3">
               <div class="flex items-center gap-3 min-w-0">
-                <!-- Minimal Can Placeholder with Dose Color -->
                 <div class="w-11 h-16 rounded-lg shrink-0 flex items-center justify-center border border-white/10 shadow-inner"
                   style="background: linear-gradient(145deg, ${m.color}33 0%, #18181b 70%);">
                   <span class="font-black text-lg tracking-tighter" style="color: ${m.color};">M</span>
@@ -278,9 +389,9 @@
           </button>
         `;
       }).join('');
-    }
+    };
 
-    function openRatingModal(id) {
+    window.openRatingModal = function(id) {
       const monster = MONSTERS.find(m => m.id === id);
       if (!monster) return;
       activeMonsterId = id;
@@ -306,18 +417,18 @@
       const modal = document.getElementById('ratingModal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
-    }
+    };
 
-    function closeRatingModal() {
+    window.closeRatingModal = function() {
       const modal = document.getElementById('ratingModal');
       modal.classList.add('hidden');
       modal.classList.remove('flex');
-    }
+    };
 
-    function setTempRating(val) {
+    window.setTempRating = function(val) {
       tempRating = val;
       renderStarPicker();
-    }
+    };
 
     function renderStarPicker() {
       document.getElementById('selectedRatingText').textContent = `${tempRating.toFixed(1)} / 5.0`;
@@ -346,34 +457,72 @@
       container.innerHTML = html;
     }
 
-    function saveRating() {
+    window.saveRating = async function() {
       if (!activeMonsterId) return;
-      const myRatings = getMyRatings();
       const note = document.getElementById('reviewNote').value.trim();
-      if (tempRating === 0) {
-        delete myRatings[activeMonsterId];
+
+      if (currentUser) {
+        const btn = document.getElementById('saveRatingBtn');
+        btn.disabled = true;
+        btn.textContent = 'Speichert...';
+
+        if (tempRating === 0) {
+          await supabase
+            .from('ratings')
+            .delete()
+            .eq('user_id', currentUser.id)
+            .eq('flavor_slug', activeMonsterId);
+          delete cloudRatings[activeMonsterId];
+        } else {
+          const { error } = await supabase
+            .from('ratings')
+            .upsert(
+              { user_id: currentUser.id, flavor_slug: activeMonsterId, stars: tempRating, note },
+              { onConflict: 'flavor_slug,user_id' }
+            );
+          if (error) {
+            alert('Fehler beim Speichern: ' + error.message);
+            btn.disabled = false;
+            btn.textContent = 'Bewertung speichern';
+            return;
+          }
+          cloudRatings[activeMonsterId] = { rating: tempRating, note };
+        }
+        btn.disabled = false;
+        btn.textContent = 'Bewertung speichern';
       } else {
-        myRatings[activeMonsterId] = { rating: tempRating, note, date: new Date().toISOString() };
+        const myRatings = getMyRatings();
+        if (tempRating === 0) {
+          delete myRatings[activeMonsterId];
+        } else {
+          myRatings[activeMonsterId] = { rating: tempRating, note, date: new Date().toISOString() };
+        }
+        saveLocalRatings(myRatings);
       }
-      saveMyRatings(myRatings);
+
       closeRatingModal();
       renderCards();
-    }
+    };
 
-    function openAuthModal() {
+    window.openAuthModal = function() {
       const m = document.getElementById('authModal');
       m.classList.remove('hidden');
       m.classList.add('flex');
-    }
+    };
 
-    function closeAuthModal() {
+    window.closeAuthModal = function() {
       const m = document.getElementById('authModal');
       m.classList.add('hidden');
       m.classList.remove('flex');
-    }
+    };
+
+    supabase.auth.onAuthStateChange(() => {
+      syncUserAndRatings();
+    });
 
     renderFilters();
     renderCards();
+    syncUserAndRatings();
   </script>
 </body>
 </html>
