@@ -100,8 +100,12 @@
 
       <!-- Review Note -->
       <div class="space-y-1.5">
-        <label class="text-xs font-medium text-zinc-400">Deine Notiz (nur für dich)</label>
-        <textarea id="reviewNote" rows="2" placeholder="Wie schmeckt sie? z. B. eiskalt brutal gut..."
+        <div class="flex items-center justify-between">
+          <label for="reviewNote" class="text-xs font-medium text-zinc-400">Deine Notiz (nur für dich)</label>
+          <span id="noteCounter" class="text-[11px] text-zinc-500">0 / 300</span>
+        </div>
+        <textarea id="reviewNote" rows="2" maxlength="300" oninput="updateNoteCounter()"
+          placeholder="Wie schmeckt sie? z. B. eiskalt brutal gut..."
           class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-zinc-500"></textarea>
       </div>
 
@@ -178,6 +182,15 @@
     let currentUser = null;
     let cloudRatings = {};
     let communityStats = {}; // { [slug]: { avg, count } }
+
+    window.updateNoteCounter = function() {
+      const noteEl = document.getElementById('reviewNote');
+      const counterEl = document.getElementById('noteCounter');
+      if (!noteEl || !counterEl) return;
+      const max = noteEl.maxLength || 300;
+      const len = noteEl.value.length;
+      counterEl.textContent = `${len} / ${max}`;
+    };
 
     function getMyRatings() {
       if (currentUser) {
@@ -342,11 +355,11 @@
       renderCards();
     };
 
-    function renderStarsSVG(rating, size = 14) {
+    function renderStarsSVG(rating, size = 14, prefix = 'card') {
       let html = '<div class="flex items-center gap-0.5">';
       for (let i = 1; i <= 5; i++) {
         const fill = rating >= i ? 100 : (rating >= i - 0.5 ? 50 : 0);
-        const gradId = `g-${Math.random().toString(36).slice(2, 8)}`;
+        const gradId = `g-${prefix}-${i}`;
         html += `
           <svg width="${size}" height="${size}" viewBox="0 0 24 24" class="shrink-0">
             <defs>
@@ -416,7 +429,7 @@
 
             <div class="mt-4 pt-3 border-t border-zinc-800/80 flex items-center justify-between">
               <div class="flex items-center gap-2">
-                ${showRating !== null ? renderStarsSVG(showRating, 15) : '<span class="text-xs text-zinc-500">—</span>'}
+                ${showRating !== null ? renderStarsSVG(showRating, 15, m.id) : '<span class="text-xs text-zinc-500">—</span>'}
                 <span class="text-xs font-bold ${showRating !== null ? 'text-zinc-100' : 'text-zinc-500'}">
                   ${showRating !== null ? showRating.toFixed(1) : ''}
                 </span>
@@ -440,6 +453,7 @@
       document.getElementById('modalTitle').textContent = monster.name;
       document.getElementById('modalSugar').textContent = monster.sugar;
       document.getElementById('reviewNote').value = mine ? (mine.note || '') : '';
+      updateNoteCounter();
 
       const avgLabel = stats.avg !== null ? `Ø ${stats.avg.toFixed(1)}` : 'Noch kein Schnitt';
       const countLabel = `${stats.count} ${stats.count === 1 ? 'Vote' : 'Votes'}`;
@@ -510,17 +524,23 @@
         return;
       }
 
-      const note = document.getElementById('reviewNote').value.trim();
+      const note = document.getElementById('reviewNote').value.trim().slice(0, 300);
       const btn = document.getElementById('saveRatingBtn');
       btn.disabled = true;
       btn.textContent = 'Speichert...';
 
       if (tempRating === 0) {
-        await supabase
+        const { error } = await supabase
           .from('ratings')
           .delete()
           .eq('user_id', currentUser.id)
           .eq('flavor_slug', activeMonsterId);
+        if (error) {
+          alert('Fehler beim Löschen: ' + error.message);
+          btn.disabled = false;
+          btn.textContent = 'Bewertung speichern';
+          return;
+        }
         delete cloudRatings[activeMonsterId];
       } else {
         const { error } = await supabase
